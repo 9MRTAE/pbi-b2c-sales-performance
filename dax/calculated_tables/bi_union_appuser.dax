@@ -1,0 +1,46 @@
+-- ============================================================
+-- bi_union_appuser  (Calculated Table)
+--
+-- Unions LOS and Urbanice app users into a single user grain.
+-- Used for cross-platform user analysis and demographic reporting.
+--
+-- Sources:
+--   1. vw_los_appuser_profile_by_consent_deletion  (LivingOS App)
+--   2. vw_urb_mobileapp_user                       (Urbanice App)
+--
+-- Design decisions:
+--   - Urbanice has no marketing consent tracking → mapped to "decline"
+--   - Urbanice has no account deletion feature   → is_deleted = 0
+--   - gender mapping standardised at view level (M/F/Unknown)
+--   - platform column enables split analysis per app
+-- ============================================================
+
+bi_union_appuser =
+UNION(
+    -- LivingOS App users
+    SELECTCOLUMNS(
+        vw_los_appuser_profile_by_consent_deletion,
+        "customer_id",   vw_los_appuser_profile_by_consent_deletion[customer_id],
+        "user_type",     vw_los_appuser_profile_by_consent_deletion[user_type],
+        "age",           vw_los_appuser_profile_by_consent_deletion[age],
+        "gender",        vw_los_appuser_profile_by_consent_deletion[gndr],
+        "register_date", vw_los_appuser_profile_by_consent_deletion[register_crtd_dttm],
+        "platform",      "LivingOS App",
+        "is_deleted",    vw_los_appuser_profile_by_consent_deletion[deleted_flag],
+        "mkt_consent",   vw_los_appuser_profile_by_consent_deletion[uconsent_sts]
+    ),
+
+    -- Urbanice App users
+    -- Note: Urbanice does not track consent or account deletion
+    SELECTCOLUMNS(
+        vw_urb_mobileapp_user,
+        "customer_id",   vw_urb_mobileapp_user[urb_user_id],
+        "user_type",     "RU",
+        "age",           vw_urb_mobileapp_user[bi_age],
+        "gender",        vw_urb_mobileapp_user[gender],
+        "register_date", vw_urb_mobileapp_user[crtd_date],
+        "platform",      "Urbanice App",
+        "is_deleted",    0,
+        "mkt_consent",   "decline"
+    )
+)

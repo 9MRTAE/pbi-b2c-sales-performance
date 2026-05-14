@@ -1,0 +1,109 @@
+-- ============================================================
+-- Cohort & Lifecycle Measures — Drinking Water
+-- Table: bi_union_revenue_orders
+--
+-- Lifecycle logic (per calendar month):
+--   New      = first-ever purchase this month
+--   Retained = purchased last month AND this month
+--   Existing = purchased before, skipped ≥1 month, returned this month
+--   Churned  = purchased last month but NOT this month
+-- ============================================================
+
+[New Users (Water)] =
+SUMX(
+    VALUES('DateMaster'[MonthStart]),
+    VAR m    = MIN('DateMaster'[MonthStart])
+    VAR mEnd = EOMONTH(m, 0)
+    VAR pm   = EDATE(m, -1)
+    VAR CurrSet =
+        CALCULATETABLE(
+            VALUES(bi_union_revenue_orders[customer_id]),
+            bi_union_revenue_orders[order_date] >= m,
+            bi_union_revenue_orders[order_date] <= mEnd,
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    VAR EverBefore =
+        CALCULATETABLE(
+            VALUES(bi_union_revenue_orders[customer_id]),
+            bi_union_revenue_orders[order_date] < m,
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    RETURN
+        COUNTROWS(EXCEPT(CurrSet, EverBefore))
+)
+
+[Retained Users (Water)] =
+SUMX(
+    VALUES('DateMaster'[MonthStart]),
+    VAR m    = MIN('DateMaster'[MonthStart])
+    VAR mEnd = EOMONTH(m, 0)
+    VAR pm   = EDATE(m, -1)
+    VAR pmEnd = EOMONTH(pm, 0)
+    VAR CurrSet =
+        CALCULATETABLE(
+            VALUES(bi_union_revenue_orders[customer_id]),
+            bi_union_revenue_orders[order_date] >= m,
+            bi_union_revenue_orders[order_date] <= mEnd,
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    VAR PrevSet =
+        CALCULATETABLE(
+            VALUES(bi_union_revenue_orders[customer_id]),
+            bi_union_revenue_orders[order_date] >= pm,
+            bi_union_revenue_orders[order_date] <= pmEnd,
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    RETURN
+        COUNTROWS(INTERSECT(CurrSet, PrevSet))
+)
+
+[Churned Users (Water)] =
+SUMX(
+    VALUES('DateMaster'[MonthStart]),
+    VAR m    = MIN('DateMaster'[MonthStart])
+    VAR pm   = EDATE(m, -1)
+    VAR pmEnd = EOMONTH(pm, 0)
+    VAR CurrSet =
+        CALCULATETABLE(
+            VALUES(bi_union_revenue_orders[customer_id]),
+            bi_union_revenue_orders[order_date] >= m,
+            bi_union_revenue_orders[order_date] <= EOMONTH(m, 0),
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    VAR PrevSet =
+        CALCULATETABLE(
+            VALUES(bi_union_revenue_orders[customer_id]),
+            bi_union_revenue_orders[order_date] >= pm,
+            bi_union_revenue_orders[order_date] <= pmEnd,
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    RETURN
+        COUNTROWS(EXCEPT(PrevSet, CurrSet))
+)
+
+-- Cohort retention % — requires Cohort_Months After table (GENERATESERIES(0,12,1))
+-- Row = first order month, Column = months after first order
+[bi_CustomerRetention %] =
+VAR MonthOffset = SELECTEDVALUE('Cohort_Months After'[Value])
+VAR CohortMonth = MIN(DateMaster[MonthStart])
+VAR CohortEnd   = EOMONTH(CohortMonth, 0)
+VAR ReturnMonth     = EDATE(CohortMonth, MonthOffset)
+VAR ReturnMonthEnd  = EOMONTH(ReturnMonth, 0)
+VAR CohortCustomers =
+    CALCULATETABLE(
+        VALUES(bi_union_revenue_orders[customer_id]),
+        bi_union_revenue_orders[bi_water_purchase_first_date_by_customer] >= CohortMonth,
+        bi_union_revenue_orders[bi_water_purchase_first_date_by_customer] <= CohortEnd
+    )
+VAR ReturningCustomers =
+    CALCULATETABLE(
+        VALUES(bi_union_revenue_orders[customer_id]),
+        bi_union_revenue_orders[order_date] >= ReturnMonth,
+        bi_union_revenue_orders[order_date] <= ReturnMonthEnd,
+        CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+    )
+RETURN
+    DIVIDE(
+        COUNTROWS(INTERSECT(ReturningCustomers, CohortCustomers)),
+        COUNTROWS(CohortCustomers)
+    )

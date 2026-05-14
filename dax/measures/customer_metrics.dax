@@ -1,0 +1,135 @@
+-- ============================================================
+-- Customer Metrics
+-- Table: bi_union_revenue_orders
+-- ============================================================
+
+-- Count distinct customers who placed orders
+bi_no_of_paid_user =
+    DISTINCTCOUNT(bi_union_revenue_orders[customer_id])
+
+-- Count distinct order headers (dedup at order level, not line level)
+bi_no_of_orders =
+    DISTINCTCOUNT(bi_union_revenue_orders[orderh_id])
+
+-- YTD variants
+bi_ytd_no_of_paid_user =
+    CALCULATE([bi_no_of_paid_user], DATESYTD(DateMaster[Date]))
+
+bi_ytd_no_of_order =
+    CALCULATE([bi_no_of_orders], DATESYTD(DateMaster[Date]))
+
+bi_ytd_order_qty =
+    CALCULATE(SUM(bi_union_revenue_orders[item_qty]), DATESYTD(DateMaster[Date]))
+
+-- Average order value
+bi_net_amount_per_order =
+    DIVIDE([bi_revenue_net_amount_ex_vat], [bi_no_of_orders])
+
+-- Average items per order
+bi_qty_per_order =
+    DIVIDE(SUM(bi_union_revenue_orders[item_qty]), [bi_no_of_orders])
+
+-- ── Recency & frequency ──────────────────────────────────────
+
+-- Date of customer's most recent order (in current filter context)
+bi_date_of_last_purchase =
+    LASTDATE(bi_union_revenue_orders[Order_date])
+
+-- Absolute last order date across all customers (used as reference point)
+bi_last_purchase_date =
+    MAXX(ALL(bi_union_revenue_orders), bi_union_revenue_orders[Order_date])
+
+-- Days since last purchase: 0 = active today, high = churn risk
+bi_days_since_last_purchase =
+    IF(
+        ISBLANK([bi_date_of_last_purchase]),
+        BLANK(),
+        VALUE([bi_last_purchase_date] - [bi_date_of_last_purchase])
+    )
+
+-- Customer lifetime in days (first order → last order)
+bi_age_purchasing =
+    DATEDIFF(
+        MIN(bi_union_revenue_orders[order_date]),
+        MAX(bi_union_revenue_orders[order_date]),
+        DAY
+    )
+
+-- ── Water-specific customer metrics ──────────────────────────
+
+-- First order date for Drinking Water (per customer)
+bi_1st_order_date =
+    CALCULATE(
+        MINA(bi_union_revenue_orders[order_date]),
+        FILTER(
+            bi_union_revenue_orders,
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    )
+
+-- Days from app registration to first Water purchase
+-- (activation speed metric)
+bi_take_time_for_1storder =
+    VALUE(
+        [bi_1st_order_date]
+            - CALCULATE(
+                MAX(bi_union_revenue_orders[bi_lookup_appuser_register]),
+                FILTER(bi_union_revenue_orders, bi_union_revenue_orders[item_net_amount] > 0)
+            )
+    )
+
+-- Days between Water purchases per customer (avg across all Water buyers with >1 order)
+[Avg Day Between Purchases - Water] =
+AVERAGEX(
+    FILTER(
+        VALUES(bi_union_revenue_orders[customer_id]),
+        CALCULATE(
+            DISTINCTCOUNT(bi_union_revenue_orders[orderh_id]),
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        ) > 1
+    ),
+    VAR OrderCount =
+        CALCULATE(
+            DISTINCTCOUNT(bi_union_revenue_orders[orderh_id]),
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    VAR FirstDate =
+        CALCULATE(
+            MIN(bi_union_revenue_orders[order_date]),
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    VAR LastDate =
+        CALCULATE(
+            MAX(bi_union_revenue_orders[order_date]),
+            CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+        )
+    RETURN
+        DIVIDE(DATEDIFF(FirstDate, LastDate, DAY), OrderCount - 1)
+)
+
+-- Days since last Water purchase (recency signal for churn risk)
+[Water Recency (Days)] =
+DATEDIFF(
+    CALCULATE(
+        MAX(bi_union_revenue_orders[order_date]),
+        CONTAINSSTRING(bi_union_revenue_orders[product_subcategory], "Water")
+    ),
+    TODAY(),
+    DAY
+)
+
+-- ── Dynamic metric slicer ────────────────────────────────────
+-- Requires b2c_metric_selector calculated table (DATATABLE)
+-- Used on visuals where user toggles the metric via slicer
+
+bi_b2c_metrics =
+SWITCH(
+    SELECTEDVALUE('b2c_metric_selector'[metric_name]),
+    "Net Amount (excl. VAT)",       [bi_revenue_net_amount_ex_vat],
+    "Sale Amount (excl. VAT)",      [bi_sale_order_amount_with_ship_fee_ex_vat],
+    "Net profit/loss (excl. VAT)",  [bi_pl_ex_vat],
+    "Order QTY",                    SUM(bi_union_revenue_orders[item_qty]),
+    "No. of Orders",                [bi_no_of_orders],
+    "No. of Paid Users",            [bi_no_of_paid_user],
+    "COGs amount (excl. vat)",      SUM(bi_union_revenue_orders[item_cost_amount_ex_vat])
+)

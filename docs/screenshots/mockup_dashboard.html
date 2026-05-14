@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B2C Sales Performance — Portfolio Mockup</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --navy:#1a2744;--navy2:#243156;--accent:#00bfa5;--accent2:#ff7043;
+    --bg:#f4f6fb;--card:#fff;--text:#1a2744;--muted:#6b7a99;
+    --border:#e2e8f0;--green:#10b981;--red:#ef4444;--amber:#f59e0b;
+    --blue:#3b82f6;--orange:#f97316;--teal:#06b6d4;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:13px}
+
+  /* ── Header ── */
+  .header{background:var(--navy);color:#fff;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between}
+  .header-title{font-size:18px;font-weight:600;letter-spacing:.3px}
+  .header-badge{font-size:10px;background:rgba(255,255,255,.15);padding:2px 8px;border-radius:4px;margin-left:10px;font-family:'DM Mono',monospace}
+  .header-filters{display:flex;gap:12px;align-items:center}
+  .filter-group{display:flex;flex-direction:column;align-items:flex-end}
+  .filter-label{font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+  .filter-pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;padding:3px 10px;border-radius:4px;font-size:11px;display:flex;align-items:center;gap:6px}
+  .filter-pill::after{content:'▾';font-size:9px;opacity:.6}
+
+  /* ── Tab bar ── */
+  .tabs{background:var(--navy2);display:flex;padding:0 24px;gap:2px}
+  .tab{padding:9px 16px;font-size:11px;color:rgba(255,255,255,.5);cursor:pointer;border-bottom:2px solid transparent;transition:.2s}
+  .tab.active{color:#fff;border-bottom-color:var(--accent);font-weight:500}
+
+  /* ── Layout ── */
+  .page{padding:18px 24px;display:flex;flex-direction:column;gap:16px}
+  .row{display:flex;gap:14px}
+  .card{background:var(--card);border-radius:10px;border:1px solid var(--border);padding:16px}
+  .card-title{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:12px;font-weight:500}
+  .card-subtitle{font-size:9px;color:var(--muted);margin-top:2px}
+
+  /* ── KPI sidebar ── */
+  .kpi-col{width:160px;flex-shrink:0;display:flex;flex-direction:column;gap:10px}
+  .kpi-section-label{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:600;padding:0 2px;margin-bottom:2px}
+  .kpi-card{background:var(--card);border-radius:8px;border:1px solid var(--border);padding:12px 14px}
+  .kpi-label{font-size:10px;color:var(--muted);margin-bottom:4px}
+  .kpi-value{font-size:20px;font-weight:600;font-family:'DM Mono',monospace;line-height:1}
+  .kpi-value.green{color:var(--green)}
+  .kpi-value.blue{color:var(--blue)}
+  .kpi-sub{font-size:10px;color:var(--muted);margin-top:3px}
+  .kpi-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:2px 6px;border-radius:4px;margin-top:4px}
+  .kpi-badge.pos{background:#d1fae5;color:#065f46}
+  .kpi-badge.neg{background:#fee2e2;color:#991b1b}
+
+  /* ── Chart area ── */
+  .chart-main{flex:1;min-width:0}
+  .chart-wrap{position:relative;height:180px;display:flex;align-items:flex-end;gap:6px;padding:0 8px;border-bottom:1px solid var(--border)}
+
+  /* Bar chart */
+  .bar-group{display:flex;gap:2px;align-items:flex-end;flex:1}
+  .bar{border-radius:3px 3px 0 0;transition:.3s;position:relative}
+  .bar-label{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9px;font-family:'DM Mono',monospace;color:var(--text);white-space:nowrap;font-weight:500}
+  .bar-sub{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--muted);white-space:nowrap}
+  .bar-b1{background:var(--blue)}
+  .bar-b2{background:var(--green)}
+  .bar-b3{background:var(--teal)}
+  .bar-b4{background:var(--amber)}
+
+  /* Legend */
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted)}
+  .legend-dot{width:8px;height:8px;border-radius:50%}
+
+  /* Donut chart */
+  .donut-wrap{display:flex;align-items:center;gap:14px}
+  .donut-labels{display:flex;flex-direction:column;gap:8px}
+  .donut-label-item{display:flex;align-items:center;gap:6px;font-size:11px}
+  .donut-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .donut-pct{font-size:10px;color:var(--muted);margin-left:2px}
+
+  /* Horizontal bar */
+  .hbar-list{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .hbar-row{display:flex;align-items:center;gap:8px}
+  .hbar-name{width:90px;font-size:11px;color:var(--muted);text-align:right;flex-shrink:0}
+  .hbar-track{flex:1;height:20px;background:var(--bg);border-radius:4px;overflow:hidden}
+  .hbar-fill{height:100%;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px}
+  .hbar-val{font-size:10px;font-family:'DM Mono',monospace;font-weight:500;color:#fff}
+
+  /* Sparkline area */
+  .spark-row{display:flex;gap:10px;align-items:center}
+  .spark-metric{flex:1;padding:10px 12px;background:var(--bg);border-radius:6px}
+  .spark-label{font-size:9px;color:var(--muted);margin-bottom:4px}
+  .spark-val{font-size:14px;font-weight:600;font-family:'DM Mono',monospace}
+
+  /* Metric selector */
+  .metric-sel{display:flex;flex-direction:column;gap:6px}
+  .metric-opt{display:flex;align-items:center;gap:6px;font-size:11px;padding:4px 0;cursor:pointer;color:var(--muted)}
+  .metric-opt.selected{color:var(--text);font-weight:500}
+  .radio{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--border);flex-shrink:0}
+  .radio.filled{border-color:var(--navy);background:var(--navy)}
+
+  /* Data as of badge */
+  .data-asof{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace;text-align:right}
+
+  /* Annotation */
+  .annotation{background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px 12px;font-size:10px;color:#78350f;display:flex;gap:6px}
+  .annotation strong{font-weight:600}
+
+  svg text{font-family:'DM Sans',sans-serif}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div style="display:flex;align-items:center">
+    <span style="font-size:22px;margin-right:10px">◈</span>
+    <span class="header-title">B2C Revenue Overview</span>
+    <span class="header-badge">PORTFOLIO MOCKUP</span>
+  </div>
+  <div class="header-filters">
+    <div class="filter-group">
+      <div class="filter-label">Product</div>
+      <div class="filter-pill">All</div>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Date</div>
+      <div class="filter-pill">Jan 1 – Jan 31</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active">Revenue Overview</div>
+  <div class="tab">Revenue by Products</div>
+  <div class="tab">Customer Purchases</div>
+  <div class="tab">Performance Detail</div>
+  <div class="tab">Description</div>
+</div>
+
+<!-- PAGE 1: Revenue Overview -->
+<div class="page" id="page-overview">
+
+  <div style="display:flex;justify-content:flex-end">
+    <div class="data-asof">DATA AS OF &nbsp;████-██-██ ██:██:██</div>
+  </div>
+
+  <div class="row">
+    <!-- KPI sidebar -->
+    <div class="kpi-col">
+      <div class="kpi-section-label">Year to Date</div>
+      <div class="kpi-card">
+        <div class="kpi-label">Net Amount (excl. VAT)</div>
+        <div class="kpi-value blue">██,███</div>
+        <div class="kpi-badge pos">↑ vs prior period</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">COGS (excl. VAT)</div>
+        <div class="kpi-value" style="font-size:18px">██,███</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">% Net Profit/Loss</div>
+        <div class="kpi-value green">█.██%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Net Profit/Loss (excl. VAT)</div>
+        <div class="kpi-value green" style="font-size:18px">█,███</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">No. of Orders</div>
+        <div class="kpi-value" style="font-size:18px">███</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">No. of Paid Users</div>
+        <div class="kpi-value" style="font-size:18px">███</div>
+      </div>
+    </div>
+
+    <!-- Main chart area -->
+    <div style="flex:1;display:flex;flex-direction:column;gap:14px">
+
+      <!-- B2C Sales by Date -->
+      <div class="card">
+        <div class="card-title">B2C Sales Performance — by Date</div>
+        <div class="chart-wrap" style="height:150px">
+          <!-- Week bars (multi-metric) -->
+          <div class="bar-group" style="align-items:flex-end;justify-content:center;gap:24px;width:100%;height:100%">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0;position:relative">
+              <div style="display:flex;gap:3px;align-items:flex-end">
+                <div class="bar bar-b1" style="width:28px;height:110px"><div class="bar-label">██,███</div></div>
+                <div class="bar bar-b2" style="width:14px;height:22px"><div class="bar-label" style="top:-16px">█,███</div></div>
+                <div class="bar bar-b3" style="width:10px;height:14px"></div>
+                <div class="bar bar-b4" style="width:10px;height:14px"></div>
+              </div>
+              <div style="font-size:9px;color:var(--muted);margin-top:6px">████-██-██</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+              <div style="display:flex;gap:3px;align-items:flex-end">
+                <div class="bar bar-b1" style="width:28px;height:130px"><div class="bar-label">██,███</div></div>
+                <div class="bar bar-b2" style="width:14px;height:16px"><div class="bar-label" style="top:-16px">███</div></div>
+                <div class="bar bar-b3" style="width:10px;height:13px"></div>
+                <div class="bar bar-b4" style="width:10px;height:13px"></div>
+              </div>
+              <div style="font-size:9px;color:var(--muted);margin-top:6px">████-██-██</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+              <div style="display:flex;gap:3px;align-items:flex-end">
+                <div class="bar bar-b1" style="width:28px;height:100px"><div class="bar-label">██,███</div></div>
+                <div class="bar bar-b2" style="width:14px;height:20px"></div>
+                <div class="bar bar-b3" style="width:10px;height:12px"></div>
+                <div class="bar bar-b4" style="width:10px;height:12px"></div>
+              </div>
+              <div style="font-size:9px;color:var(--muted);margin-top:6px">████-██-██</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0">
+              <div style="display:flex;gap:3px;align-items:flex-end">
+                <div class="bar bar-b1" style="width:28px;height:118px"><div class="bar-label">██,███</div></div>
+                <div class="bar bar-b2" style="width:14px;height:18px"></div>
+                <div class="bar bar-b3" style="width:10px;height:11px"></div>
+                <div class="bar bar-b4" style="width:10px;height:11px"></div>
+              </div>
+              <div style="font-size:9px;color:var(--muted);margin-top:6px">████-██-██</div>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Net Amount (excl. VAT)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Net Profit/Loss (excl. VAT)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div>No. of Orders</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>No. of Paid Users</div>
+        </div>
+      </div>
+
+      <!-- Bottom row: two donuts -->
+      <div class="row">
+        <!-- Net Amount by Product Category -->
+        <div class="card" style="flex:1">
+          <div class="card-title">Net Amount (excl. VAT) — by Product Category</div>
+          <div class="donut-wrap">
+            <svg width="90" height="90" viewBox="0 0 90 90">
+              <circle cx="45" cy="45" r="32" fill="none" stroke="#e2e8f0" stroke-width="14"/>
+              <circle cx="45" cy="45" r="32" fill="none" stroke="var(--blue)" stroke-width="14"
+                stroke-dasharray="120 81" stroke-dashoffset="24" transform="rotate(-90 45 45)"/>
+              <circle cx="45" cy="45" r="32" fill="none" stroke="var(--orange)" stroke-width="14"
+                stroke-dasharray="81 120" stroke-dashoffset="-96" transform="rotate(-90 45 45)"/>
+            </svg>
+            <div class="donut-labels">
+              <div class="donut-label-item">
+                <div class="donut-dot" style="background:var(--blue)"></div>
+                Living Mart
+                <span class="donut-pct">(██.██%)</span>
+              </div>
+              <div class="donut-label-item">
+                <div class="donut-dot" style="background:var(--orange)"></div>
+                Home Services
+                <span class="donut-pct">(██.██%)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Net P&L by Product Category -->
+        <div class="card" style="flex:1">
+          <div class="card-title">Net Profit/Loss (excl. VAT) — by Product Category</div>
+          <div class="hbar-list">
+            <div class="hbar-row">
+              <div class="hbar-name">Home Services</div>
+              <div class="hbar-track">
+                <div class="hbar-fill" style="width:72%;background:var(--green)"><div class="hbar-val">█,███</div></div>
+              </div>
+            </div>
+            <div class="hbar-row">
+              <div class="hbar-name">Living Mart</div>
+              <div class="hbar-track">
+                <div class="hbar-fill" style="width:54%;background:var(--green)"><div class="hbar-val">███</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Net Amount by Platform -->
+        <div class="card" style="flex:1">
+          <div class="card-title">Net Amount (excl. VAT) — by Platform</div>
+          <div class="donut-wrap">
+            <svg width="90" height="90" viewBox="0 0 90 90">
+              <circle cx="45" cy="45" r="32" fill="none" stroke="#e2e8f0" stroke-width="14"/>
+              <circle cx="45" cy="45" r="32" fill="none" stroke="var(--teal)" stroke-width="14"
+                stroke-dasharray="130 71" stroke-dashoffset="24" transform="rotate(-90 45 45)"/>
+              <circle cx="45" cy="45" r="32" fill="none" stroke="var(--navy)" stroke-width="14"
+                stroke-dasharray="71 130" stroke-dashoffset="-106" transform="rotate(-90 45 45)"/>
+            </svg>
+            <div class="donut-labels">
+              <div class="donut-label-item">
+                <div class="donut-dot" style="background:var(--teal)"></div>
+                Urbanice app
+                <span class="donut-pct">(██.██%)</span>
+              </div>
+              <div class="donut-label-item">
+                <div class="donut-dot" style="background:var(--navy)"></div>
+                LivingOS app
+                <span class="donut-pct">(██.██%)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="annotation">
+    <span>ℹ</span>
+    <span><strong>Portfolio mockup.</strong> Actual values redacted. Layout and visual structure reflect the real report. For metric definitions see <code>docs/screenshots/</code>.</span>
+  </div>
+
+</div>
+
+<!-- PAGE 2: Revenue by Products (hidden, shown on tab click) -->
+<div class="page" id="page-products" style="display:none">
+  <div class="row">
+    <div class="card" style="flex:1">
+      <div class="card-title">Net Amount (excl. VAT) — by Product Subcategory &amp; Date</div>
+      <div class="chart-wrap" style="height:200px;justify-content:center;align-items:flex-end;gap:20px">
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="display:flex;flex-direction:column;width:60px;border-radius:4px 4px 0 0;overflow:hidden">
+            <div style="height:50px;background:var(--blue)"></div>
+            <div style="height:40px;background:var(--orange)"></div>
+            <div style="height:35px;background:var(--teal)"></div>
+            <div style="height:30px;background:var(--red)"></div>
+            <div style="height:20px;background:var(--amber)"></div>
+          </div>
+          <div style="font-size:9px;color:var(--muted);margin-top:6px">Week 1</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="display:flex;flex-direction:column;width:60px;border-radius:4px 4px 0 0;overflow:hidden">
+            <div style="height:55px;background:var(--blue)"></div>
+            <div style="height:38px;background:var(--orange)"></div>
+            <div style="height:32px;background:var(--teal)"></div>
+            <div style="height:26px;background:var(--red)"></div>
+            <div style="height:18px;background:var(--amber)"></div>
+          </div>
+          <div style="font-size:9px;color:var(--muted);margin-top:6px">Week 2</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="display:flex;flex-direction:column;width:60px;border-radius:4px 4px 0 0;overflow:hidden">
+            <div style="height:48px;background:var(--blue)"></div>
+            <div style="height:36px;background:var(--orange)"></div>
+            <div style="height:30px;background:var(--teal)"></div>
+            <div style="height:22px;background:var(--red)"></div>
+            <div style="height:16px;background:var(--amber)"></div>
+          </div>
+          <div style="font-size:9px;color:var(--muted);margin-top:6px">Week 3</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="display:flex;flex-direction:column;width:60px;border-radius:4px 4px 0 0;overflow:hidden">
+            <div style="height:52px;background:var(--blue)"></div>
+            <div style="height:37px;background:var(--orange)"></div>
+            <div style="height:31px;background:var(--teal)"></div>
+            <div style="height:24px;background:var(--red)"></div>
+            <div style="height:17px;background:var(--amber)"></div>
+          </div>
+          <div style="font-size:9px;color:var(--muted);margin-top:6px">Week 4</div>
+        </div>
+      </div>
+      <div class="legend" style="margin-top:18px">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>AC Cleaning</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>Cleaning</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div>Drinking Water</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Fuel Cards</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Shipping Fee</div>
+      </div>
+    </div>
+
+    <div style="width:180px;display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-title">Metrics Selector</div>
+        <div class="metric-sel">
+          <div class="metric-opt"><div class="radio"></div>COGs amount (excl. VAT)</div>
+          <div class="metric-opt selected"><div class="radio filled"></div>Net Amount (excl. VAT)</div>
+          <div class="metric-opt"><div class="radio"></div>Net profit/loss (excl. VAT)</div>
+          <div class="metric-opt"><div class="radio"></div>No. of Orders</div>
+          <div class="metric-opt"><div class="radio"></div>No. of Paid Users</div>
+          <div class="metric-opt"><div class="radio"></div>Order QTY</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3: Cohort (hidden) -->
+<div class="page" id="page-cohort" style="display:none">
+  <div class="row">
+    <!-- Lifecycle segment stacked bar -->
+    <div class="card" style="flex:1">
+      <div class="card-title">No. of Paid Users — by Lifecycle Segment &amp; Date</div>
+      <div class="chart-wrap" style="height:150px;justify-content:center;align-items:flex-end;gap:20px">
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="display:flex;flex-direction:column;width:50px;border-radius:4px 4px 0 0;overflow:hidden">
+            <div style="height:24px;background:var(--teal)"></div>
+            <div style="height:38px;background:var(--orange)"></div>
+            <div style="height:62px;background:var(--blue)"></div>
+          </div>
+          <div style="font-size:9px;color:var(--muted);margin-top:6px">Jan</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="display:flex;flex-direction:column;width:50px;border-radius:4px 4px 0 0;overflow:hidden">
+            <div style="height:20px;background:var(--teal)"></div>
+            <div style="height:42px;background:var(--orange)"></div>
+            <div style="height:68px;background:var(--blue)"></div>
+          </div>
+          <div style="font-size:9px;color:var(--muted);margin-top:6px">Feb</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="display:flex;flex-direction:column;width:50px;border-radius:4px 4px 0 0;overflow:hidden">
+            <div style="height:22px;background:var(--teal)"></div>
+            <div style="height:40px;background:var(--orange)"></div>
+            <div style="height:72px;background:var(--blue)"></div>
+          </div>
+          <div style="font-size:9px;color:var(--muted);margin-top:6px">Mar</div>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>New Users</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>Existing Users</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div>Retained Users</div>
+      </div>
+    </div>
+
+    <!-- Cohort retention heatmap -->
+    <div class="card" style="flex:1.4">
+      <div class="card-title">% Customer Retention (Cohort) — by First &amp; Next Purchase Date</div>
+      <div style="overflow-x:auto">
+        <table style="border-collapse:collapse;font-size:10px;font-family:'DM Mono',monospace;width:100%">
+          <thead>
+            <tr>
+              <th style="padding:5px 10px;text-align:left;color:var(--muted);font-weight:500;white-space:nowrap">First Order</th>
+              <th style="padding:5px 8px;color:var(--muted);font-weight:500">Month 0</th>
+              <th style="padding:5px 8px;color:var(--muted);font-weight:500">Month 1</th>
+              <th style="padding:5px 8px;color:var(--muted);font-weight:500">Month 2</th>
+              <th style="padding:5px 8px;color:var(--muted);font-weight:500">Month 3</th>
+              <th style="padding:5px 8px;color:var(--muted);font-weight:500">Month 4</th>
+              <th style="padding:5px 8px;color:var(--muted);font-weight:500">Month 5</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:5px 10px;color:var(--muted)">████ 2025</td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#1a2744;color:#fff;border-radius:4px;padding:3px 6px">100%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#243156;color:#fff;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#2d4a7a;color:#fff;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#3b6faa;color:#fff;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#6a9fd4;color:#fff;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#a8c8e8;color:#1a2744;border-radius:4px;padding:3px 6px">██%</div></td>
+            </tr>
+            <tr>
+              <td style="padding:5px 10px;color:var(--muted)">████ 2025</td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#1a2744;color:#fff;border-radius:4px;padding:3px 6px">100%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#2d4a7a;color:#fff;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#4a80b8;color:#fff;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#7aadd8;color:#fff;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#b0cfe8;color:#1a2744;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td style="padding:5px 10px;color:var(--muted)">████ 2025</td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#1a2744;color:#fff;border-radius:4px;padding:3px 6px">100%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#3b6faa;color:#fff;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#7aadd8;color:#fff;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#c0daf0;color:#1a2744;border-radius:4px;padding:3px 6px">██%</div></td>
+              <td></td><td></td>
+            </tr>
+            <tr>
+              <td style="padding:5px 10px;color:var(--muted)">████ 2026</td>
+              <td style="padding:4px 8px;text-align:center"><div style="background:#1a2744;color:#fff;border-radius:4px;padding:3px 6px">100%</div></td>
+              <td></td><td></td><td></td><td></td><td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px;font-size:9px;color:var(--muted)">
+        DAX: <code style="background:var(--bg);padding:1px 4px;border-radius:3px">INTERSECT(cohort_customers, returning_customers)</code> per month offset via GENERATESERIES(0,12)
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach((tab, i) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const pages = ['page-overview','page-products','page-cohort'];
+      document.querySelectorAll('[id^="page-"]').forEach(p => p.style.display = 'none');
+      if(pages[i]) document.getElementById(pages[i]).style.display = 'flex';
+      else document.getElementById('page-overview').style.display = 'flex';
+      if(i > 2) document.getElementById('page-overview').style.display = 'flex';
+    });
+  });
+</script>
+</body>
+</html>

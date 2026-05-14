@@ -1,0 +1,64 @@
+-- ============================================================
+-- b2c_metric_selector  (Calculated Table)
+--
+-- DATATABLE used as the slicer source for the dynamic metric
+-- switcher on the "Revenue by Products" page.
+--
+-- Pattern:
+--   1. This table provides the slicer options (metric_name column)
+--   2. bi_b2c_metrics measure reads SELECTEDVALUE(metric_name)
+--   3. Visual binds to bi_b2c_metrics — single visual shows
+--      any of 7 metrics depending on user selection
+--
+-- Why DATATABLE instead of a static imported table?
+--   - No BQ dependency, no refresh needed
+--   - Order of rows controls slicer display order
+--   - Easily extended by adding rows to this expression
+-- ============================================================
+
+b2c_metric_selector =
+DATATABLE(
+    "metric_name", STRING,
+    {
+        { "Net Amount (excl. VAT)" },
+        { "Sale Amount (excl. VAT)" },
+        { "Net profit/loss (excl. VAT)" },
+        { "Order QTY" },
+        { "No. of Orders" },
+        { "No. of Paid Users" },
+        { "COGs amount (excl. vat)" }
+    }
+)
+
+
+-- ============================================================
+-- DateMaster  (Calculated Table)
+--
+-- Single authoritative date table for all time intelligence.
+-- CALENDAR range: 2021-01-01 to today (dynamic upper bound).
+--
+-- Columns added via calculated columns (not shown here):
+--   Year, Month, MonthStart, WeekOfMonth, Quarter, etc.
+--
+-- All fact tables relate to DateMaster[Date] as many-to-one.
+-- ============================================================
+
+DateMaster =
+CALENDAR(DATE(2021, 01, 01), DATE(YEAR(TODAY()), MONTH(TODAY()), DAY(TODAY())))
+
+
+-- ============================================================
+-- Cohort_Months After  (Calculated Table)
+--
+-- Integer series 0–12 used as the X-axis (column headers)
+-- of the cohort retention heatmap table.
+--
+-- Row = first order cohort month
+-- Column = months after first order (0 = cohort month itself)
+--
+-- bi_CustomerRetention % reads SELECTEDVALUE([Value]) to
+-- determine which offset month to calculate retention for.
+-- ============================================================
+
+Cohort_Months After =
+GENERATESERIES(0, 12, 1)
